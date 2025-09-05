@@ -13,7 +13,8 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     public function register(UserRegisterRequest $request)
-    {
+    {   
+        
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
