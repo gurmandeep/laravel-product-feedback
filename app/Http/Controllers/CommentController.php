@@ -8,7 +8,11 @@ use App\Models\Feedback;
 class CommentController extends Controller
 {
     public function index(Feedback $feedback) {
-        return $feedback->comments;
+        $comments = $feedback->comments()->with('user')->get();
+        return response()->json([
+            'success' => true,
+            'data' => $comments,
+        ]);
     }
 
     public function store(CommentRequest $request, Feedback $feedback) {
@@ -19,6 +23,7 @@ class CommentController extends Controller
             ]);
             return response()->json([
                 'success' => true,
+                'message' => 'Comment added successfully',
                 'data' => $comment,
             ]);
         } catch (\Exception $e) {
@@ -28,7 +33,5 @@ class CommentController extends Controller
                 'error' => $e->getMessage(),
             ], 500);
         }
-
-
     }
 }

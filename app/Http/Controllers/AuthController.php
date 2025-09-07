@@ -7,8 +7,6 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use App\Http\Requests\UserLoginRequest;
 use App\Http\Requests\UserRegisterRequest;
-use Illuminate\Validation\ValidationException;
-
 
 class AuthController extends Controller
 {
@@ -24,7 +22,7 @@ class AuthController extends Controller
         $token = $user->createToken('api-token')->plainTextToken;
 
         return response()->json([
-            'status' => 'success',
+            'success' => true,
             'message' => 'User registerd successfully!',
             'token' => $token,
             'data' => [
@@ -38,30 +36,52 @@ class AuthController extends Controller
 
     public function login(UserLoginRequest $request)
     {
-        $user = User::where('email', $request->email)->first();
 
-        if (!$user) {
-            return response()->json(['error' => 'Email ID does not exist'], 404);
-        }
+        try {
+            
+            $user = User::where('email', $request->email)->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
-            throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
-            ]);
-        }
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'error' => [
+                        'message' => 'Email ID does not exist',
+                        'code' => 404
+                    ]
+                ], 404);
+            }
 
-        $token = $user->createToken('api-token')->plainTextToken;
+            if (!$user || !Hash::check($request->password, $user->password)) {
+                return response()->json([
+                    'success' => false,
+                    'error' => [
+                        'message' => 'The provided credentials are incorrect.',
+                    ]
+                ], 422);
+            }
 
-        return response()->json([
-            'status' => 'success',
-            'message' => 'User logged in successfully',
-            'token' => $token,
-            'data' => [
-                'user_id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email
-            ]
-        ], 200);
+            $token = $user->createToken('api-token')->plainTextToken;
+
+            return response()->json([
+                'success' => true,
+                'message' => 'User logged in successfully',
+                'token' => $token,
+                'data' => [
+                    'user_id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email
+                ]
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => [
+                    'message' => 'Something went wrong.',
+                    'details' => $e->getMessage()
+                ]
+            ], 500);
+    }
+        
     }
 
     public function logout(Request $request)
@@ -69,7 +89,7 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json([
-            'status' => 'success',
+            'success' => true,
             'message' => 'User logged out successfully'
         ], 200);
     }

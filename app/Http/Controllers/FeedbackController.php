@@ -4,12 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Models\Feedback;
 use App\Http\Requests\FeedbackRequest;
+use Illuminate\Http\Request;
 
 class FeedbackController extends Controller
 {
-    public function index() {
+    public function index(Request $request) {
 
-        return Feedback::all();
+        $perPage = $request->get('per_page', 10);
+        $feedback = Feedback::with('user')->with('category')->latest()->paginate($perPage);
+        return response()->json([
+            'success' => true,
+            'data' => $feedback->items(),
+            'current_page' => $feedback->currentPage(),
+            'last_page' => $feedback->lastPage(),
+            'per_page' => $feedback->perPage(),
+            'total' => $feedback->total(),
+        ]);
 
     }
 
@@ -23,6 +33,7 @@ class FeedbackController extends Controller
             ]);
             return response()->json([
                 'success' => true,
+                'message' => 'Feedback submitted successfully',
                 'data' => $feedback,
             ]);
         } catch (\Exception $e) {
